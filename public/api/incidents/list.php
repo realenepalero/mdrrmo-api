@@ -1,4 +1,3 @@
-
 <?php
 declare(strict_types=1);
 
@@ -62,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 // Read the secret key from Render environment variables.
 $expectedKey = getenv('COMMAND_CENTER_API_KEY');
 
-if (!$expectedKey) {
+if ($expectedKey === false || $expectedKey === '') {
     error_log('MDRRMO: COMMAND_CENTER_API_KEY is not configured.');
 
     incidentListResponse(503, [
@@ -104,7 +103,19 @@ try {
 
     require_once $databaseFile;
 
+    if (!function_exists('getDatabaseConnection')) {
+        throw new RuntimeException(
+            'Database connection function is unavailable.'
+        );
+    }
+
     $pdo = getDatabaseConnection();
+
+    if (!$pdo instanceof PDO) {
+        throw new RuntimeException(
+            'Invalid database connection.'
+        );
+    }
 
     // Retrieve emergency incident records.
     $sql = '
@@ -168,7 +179,7 @@ try {
     foreach ($incidents as &$incident) {
         $incident['incident_id'] = (int) $incident['incident_id'];
 
-        if (isset($incident['persons_affected'])) {
+        if ($incident['persons_affected'] !== null) {
             $incident['persons_affected'] =
                 (int) $incident['persons_affected'];
         }
@@ -177,7 +188,7 @@ try {
             ['latitude', 'longitude', 'gps_accuracy'] as $field
         ) {
             if (
-                isset($incident[$field]) &&
+                $incident[$field] !== null &&
                 is_numeric($incident[$field])
             ) {
                 $incident[$field] = (float) $incident[$field];
