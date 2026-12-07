@@ -127,6 +127,7 @@ try {
             latitude,
             longitude,
             gps_accuracy,
+            photo_path,
             status,
             reported_at
         FROM public.emergency_incidents
