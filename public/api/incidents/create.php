@@ -146,7 +146,8 @@ try {
         $accuracy = (float)$accuracyRaw;
     }
 
-    // Optional photo validation
+    // Optional photo validation and persistence as a data URI in the existing photo_path column.
+    $photoDataUri = null;
     if (
         isset($_FILES['photo']) &&
         (int)$_FILES['photo']['error'] !== UPLOAD_ERR_NO_FILE
@@ -181,6 +182,15 @@ try {
                 'message' => 'Upload a JPEG, PNG, WEBP, or GIF image.',
             ]);
         }
+
+        $photoBytes = file_get_contents($_FILES['photo']['tmp_name']);
+        if ($photoBytes === false) {
+            respond(422, [
+                'success' => false,
+                'message' => 'The uploaded photo could not be read.',
+            ]);
+        }
+        $photoDataUri = 'data:' . $mime . ';base64,' . base64_encode($photoBytes);
     }
 
     $pdo = getDatabaseConnection();
@@ -194,6 +204,7 @@ try {
             geom,
             description,
             persons_affected,
+            photo_path,
             status,
             reported_at,
             updated_at
@@ -209,6 +220,7 @@ try {
             ),
             :description,
             :persons_affected,
+            :photo_path,
             'reported',
             CURRENT_TIMESTAMP,
             CURRENT_TIMESTAMP
@@ -226,6 +238,7 @@ try {
         ':geom_latitude'    => $latitude,
         ':description'      => $description,
         ':persons_affected' => $personsAffected,
+        ':photo_path'       => $photoDataUri,
     ]);
 
     $incident = $stmt->fetch(PDO::FETCH_ASSOC);
